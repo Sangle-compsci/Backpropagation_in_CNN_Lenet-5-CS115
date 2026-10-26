@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" DefaultTargets="Build">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{2f4b6723-c16b-49e9-b1a3-863915b29b35}</ProjectGuid>
+    <ProjectHome />
+    <StartupFile>analyze_data.py</StartupFile>
+    <SearchPath />
+    <WorkingDirectory>.</WorkingDirectory>
+    <OutputPath>.</OutputPath>
+    <ProjectTypeGuids>{888888a0-9f3d-457c-b088-3a5042f75d52}</ProjectTypeGuids>
+    <LaunchProvider>Standard Python launcher</LaunchProvider>
+    <InterpreterId />
+    <TestFramework>Pytest</TestFramework>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'" />
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'" />
+  <PropertyGroup>
+    <VisualStudioVersion Condition=" '$(VisualStudioVersion)' == '' ">10.0</VisualStudioVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="analyze_data.py" />
+    <Compile Include="lenet5\data.py" />
+    <Compile Include="lenet5\im2col.py" />
+    <Compile Include="lenet5\layers.py" />
+    <Compile Include="lenet5\losses.py" />
+    <Compile Include="lenet5\metrics.py" />
+    <Compile Include="lenet5\model.py" />
+    <Compile Include="lenet5\optim.py" />
+    <Compile Include="lenet5\__init__.py" />
+    <Compile Include="tests\test_gradcheck.py" />
+    <Compile Include="train_mnist.py" />
+    <Compile Include="view_matrix.py" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="lenet5" />
+    <Folder Include="tests" />
+  </ItemGroup>
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
+</Project>

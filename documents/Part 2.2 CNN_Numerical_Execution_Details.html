@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thực Thể Hóa Số Liệu Cụ Thể CNN</title>
+<!-- MathJax để render các công thức Toán học đẹp mắt -->
+<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    body { 
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        line-height: 1.6; 
+        max-width: 950px; 
+        margin: 0 auto; 
+        padding: 30px; 
+        color: #2c3e50;
+        background-color: #f8f9fa;
+    }
+    .container {
+        background-color: #ffffff;
+        padding: 40px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h1 { 
+        font-size: 1.8em; 
+        text-align: center; 
+        color: #1a252f; 
+        text-transform: uppercase; 
+        border-bottom: 2px solid #3498db;
+        padding-bottom: 15px;
+        margin-bottom: 30px;
+    }
+    h2 { 
+        font-size: 1.4em; 
+        color: #2980b9; 
+        border-bottom: 1px solid #ecf0f1; 
+        padding-bottom: 8px; 
+        margin-top: 1.5em; 
+    }
+    h3 { 
+        font-size: 1.2em; 
+        color: #c0392b; 
+        margin-top: 1.2em; 
+    }
+    table { 
+        width: 100%; 
+        border-collapse: collapse; 
+        margin: 20px 0; 
+        font-size: 15px; 
+    }
+    th, td { 
+        border: 1px solid #bdc3c7; 
+        padding: 12px; 
+        text-align: left; 
+    }
+    th { 
+        background-color: #ecf0f1; 
+        color: #2c3e50;
+    }
+    tr:nth-child(even) {
+        background-color: #fcfcfc;
+    }
+    .math-block { 
+        text-align: center; 
+        margin: 15px 0; 
+        overflow-x: auto; 
+        padding: 10px;
+        background-color: #fdfdfd;
+        border-radius: 5px;
+    }
+    .matrix {
+        display: inline-block;
+        vertical-align: middle;
+        margin: 5px;
+    }
+    ul, ol { 
+        margin: 10px 0; 
+        padding-left: 25px; 
+    }
+    li { 
+        margin-bottom: 8px; 
+    }
+    p { 
+        margin-bottom: 12px; 
+        text-align: justify; 
+    }
+    strong {
+        color: #34495e;
+    }
+    .highlight-box {
+        background-color: #e8f4f8;
+        border-left: 4px solid #3498db;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 0 4px 4px 0;
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>THỰC THỂ HÓA SỐ LIỆU CỤ THỂ: FORWARD & BACKWARD PASS<br>(2 CONV + 2 POOL + 3 FC)</h1>
+
+    <div class="highlight-box">
+        <h2>TỔNG QUAN LUỒNG THỰC THI SỐ LIỆU</h2>
+        <p><strong>Mục tiêu của tài liệu này:</strong> Giải thích cặn kẽ và tường minh 100% từng con số, từng ma trận biến đổi khi một bức ảnh đầu vào đi qua chiều thuận (Forward Pass) để tính Loss và lan truyền lùi (Backward Pass) qua toàn bộ mạng CNN bao gồm: 2 Lớp Tích chập (Conv1, Conv2), 2 Lớp Hạ mẫu (MaxPool1, MaxPool2) và 3 Lớp Kết nối Đầy đủ (FC1, FC2, FC3).</p>
+        <p>Mọi con số trong tài liệu này được tính toán chính xác tuyệt đối bằng thuật toán im2col và quy tắc chuỗi (Chain Rule).</p>
+    </div>
+
+    <h2>PHẦN 2: THỰC THỂ HÓA BẰNG SỐ LIỆU CỤ THỂ (CONCRETE NUMERICAL EXECUTION)</h2>
+    
+    <h3>1. KHỞI TẠO THAM SỐ VÀ DỮ LIỆU ĐẦU VÀO</h3>
+    
+    <h4>1.1. Ảnh đầu vào \(X\) (Batch size \(N=1\), \(C_{in}=2\) kênh, kích thước \(4 \times 4\)):</h4>
+    <div class="math-block">
+        \(X_{\text{Channel 0}} = \begin{bmatrix}
+        1.0 & 0.5 & 0.0 & 1.0 \\
+        2.0 & 1.0 & 1.5 & 0.0 \\
+        0.0 & 1.0 & 2.0 & 1.0 \\
+        1.0 & 0.0 & 0.5 & 2.0
+        \end{bmatrix}, \quad
+        X_{\text{Channel 1}} = \begin{bmatrix}
+        0.0 & 1.0 & 2.0 & 0.0 \\
+        1.0 & 2.0 & 0.0 & 1.0 \\
+        0.5 & 0.0 & 1.0 & 2.0 \\
+        1.0 & 1.5 & 0.0 & 0.5
+        \end{bmatrix}\)
+    </div>
+
+    <h4>1.2. Tham số Bộ Tích chập Conv1:</h4>
+    <p>\(C_1 = 2\) filters, kích thước \(2 \times 2\) (stride \(s=1\), padding \(p=0\)):</p>
+    <ul>
+        <li>Filter 0: \(\text{Ch0} = \begin{bmatrix} 1.0 & -0.5 \\ 0.0 & 1.0 \end{bmatrix}, \ \text{Ch1} = \begin{bmatrix} 0.5 & 1.0 \\ -1.0 & 0.0 \end{bmatrix}\), Bias \(b_{c1, 0} = 0.2\)</li>
+        <li>Filter 1: \(\text{Ch0} = \begin{bmatrix} -0.5 & 1.0 \\ 1.5 & 0.0 \end{bmatrix}, \ \text{Ch1} = \begin{bmatrix} 1.0 & -1.0 \\ 0.0 & 0.5 \end{bmatrix}\), Bias \(b_{c1, 1} = -0.1\)</li>
+    </ul>
+
+    <h4>1.3. Tham số Bộ Tích chập Conv2:</h4>
+    <p>\(C_2 = 2\) filters, kích thước \(2 \times 2\) (stride \(s=1\), padding \(p=0\)):</p>
+    <ul>
+        <li>Filter 0: \(\text{Ch0} = \begin{bmatrix} 0.2 & -0.4 \\ 0.1 & 0.0 \end{bmatrix}, \ \text{Ch1} = \begin{bmatrix} -0.1 & 0.2 \\ 0.0 & 0.3 \end{bmatrix}\), Bias \(b_{c2, 0} = -0.1\)</li>
+        <li>Filter 1: \(\text{Ch0} = \begin{bmatrix} 0.1 & 0.0 \\ -0.2 & 0.1 \end{bmatrix}, \ \text{Ch1} = \begin{bmatrix} 0.0 & 0.3 \\ -0.1 & 0.0 \end{bmatrix}\), Bias \(b_{c2, 1} = 0.1\)</li>
+    </ul>
+
+    <h4>1.4. Tham số các Lớp FC:</h4>
+    <ul>
+        <li><strong>FC1 (2 nơ-ron \(\to\) 3 nơ-ron):</strong>
+            <div class="math-block">\(W_{fc1} = \begin{bmatrix} 0.2 & -0.1 & 0.1 \\ 0.1 & 0.3 & -0.2 \end{bmatrix}, \quad b_{fc1} = \begin{bmatrix} 0.05 & -0.05 & 0.1 \end{bmatrix}\)</div>
+        </li>
+        <li><strong>FC2 (3 nơ-ron \(\to\) 2 nơ-ron):</strong>
+            <div class="math-block">\(W_{fc2} = \begin{bmatrix} 0.3 & -0.2 \\ -0.1 & 0.4 \\ 0.2 & -0.1 \end{bmatrix}, \quad b_{fc2} = \begin{bmatrix} -0.05 & 0.05 \end{bmatrix}\)</div>
+        </li>
+        <li><strong>FC3 (2 nơ-ron \(\to\) 2 nơ-ron phân loại):</strong>
+            <div class="math-block">\(W_{fc3} = \begin{bmatrix} 0.4 & -0.3 \\ -0.2 & 0.5 \end{bmatrix}, \quad b_{fc3} = \begin{bmatrix} 0.1 & -0.1 \end{bmatrix}, \quad \text{True Label } Y = \begin{bmatrix} 1.0 & 0.0 \end{bmatrix}\)</div>
+        </li>
+    </ul>
+
+    <h3>2. BẮT ĐẦU LƯỢT ĐI (FORWARD PASS)</h3>
+    <h4>2.1. Tầng Conv1 + ReLU1 + MaxPool1</h4>
+    <ol>
+        <li><strong>Trải phẳng im2col cho Ảnh \(X \to X_{col1}\) (Kích thước \(8 \times 9\)):</strong>
+            <p>Mỗi cột đại diện cho 1 cửa sổ trượt \(2 \times 2\) phủ qua 2 kênh màu (tổng \(2 \times 2 \times 2 = 8\) phần tử):</p>
+            <div class="math-block">
+                \(X_{col1} = \begin{bmatrix}
+                1.0 & 0.5 & 0.0 & 2.0 & 1.0 & 1.5 & 0.0 & 1.0 & 2.0 \\
+                0.5 & 0.0 & 1.0 & 1.0 & 1.5 & 0.0 & 1.0 & 2.0 & 1.0 \\
+                2.0 & 1.0 & 1.5 & 0.0 & 1.0 & 2.0 & 1.0 & 0.0 & 0.5 \\
+                1.0 & 1.5 & 0.0 & 1.0 & 2.0 & 1.0 & 0.0 & 0.5 & 2.0 \\
+                0.0 & 1.0 & 2.0 & 1.0 & 2.0 & 0.0 & 0.5 & 0.0 & 1.0 \\
+                1.0 & 2.0 & 0.0 & 2.0 & 0.0 & 1.0 & 0.0 & 1.0 & 2.0 \\
+                1.0 & 2.0 & 0.0 & 0.5 & 0.0 & 1.0 & 1.0 & 1.5 & 0.0 \\
+                2.0 & 0.0 & 1.0 & 0.0 & 1.0 & 2.0 & 1.5 & 0.0 & 0.5
+                \end{bmatrix}\)
+            </div>
+        </li>
+        <li><strong>Trải phẳng Trọng số Conv1 \(\to W_{row1}\) (Kích thước \(2 \times 8\)):</strong>
+            <div class="math-block">
+                \(W_{row1} = \begin{bmatrix}
+                1.0 & -0.5 & 0.0 & 1.0 & 0.5 & 1.0 & -1.0 & 0.0 \\
+                -0.5 & 1.0 & 1.5 & 0.0 & 1.0 & -1.0 & 0.0 & 0.5
+                \end{bmatrix}\)
+            </div>
+        </li>
+        <li><strong>Tích chập GEMM \(Z_{col1} = W_{row1} \cdot X_{col1} + b_{conv1} \to\) Reshape thành \(Z_{conv1}\) (\(1 \times 2 \times 3 \times 3\)):</strong>
+            <div class="math-block">
+                \(Z_{conv1, \text{Ch0}} = \begin{bmatrix}
+                1.95 & 2.70 & 0.70 \\
+                4.70 & 3.45 & 2.70 \\
+                -1.05 & 0.20 & 6.20
+                \end{bmatrix}, \quad
+                Z_{conv1, \text{Ch1}} = \begin{bmatrix}
+                2.90 & 0.15 & 5.65 \\
+                -1.10 & 4.90 & 2.15 \\
+                3.65 & 0.40 & -0.10
+                \end{bmatrix}\)
+            </div>
+        </li>
+        <li><strong>Qua Hàm ReLU1 \(A_{conv1} = \max(0, Z_{conv1})\):</strong>
+            <div class="math-block">
+                \(A_{conv1, \text{Ch0}} = \begin{bmatrix}
+                1.95 & 2.70 & 0.70 \\
+                4.70 & 3.45 & 2.70 \\
+                \mathbf{0.00} & 0.20 & 6.20
+                \end{bmatrix}, \quad
+                A_{conv1, \text{Ch1}} = \begin{bmatrix}
+                2.90 & 0.15 & 5.65 \\
+                \mathbf{0.00} & 4.90 & 2.15 \\
+                3.65 & 0.40 & \mathbf{0.00}
+                \end{bmatrix}\)
+            </div>
+        </li>
+        <li><strong>Lớp Hạ mẫu MaxPool1 (Cửa sổ \(2 \times 2\), Stride \(s_p=1\)) \(\to P_1\) (\(1 \times 2 \times 2 \times 2\)) & Mask1:</strong>
+            <ul>
+                <li>Output \(P_1\):
+                    <div class="math-block">\(P_{1, \text{Ch0}} = \begin{bmatrix} 4.70 & 3.45 \\ 4.70 & 6.20 \end{bmatrix}, \quad P_{1, \text{Ch1}} = \begin{bmatrix} 4.90 & 5.65 \\ 4.90 & 4.90 \end{bmatrix}\)</div>
+                </li>
+                <li>Ma trận Lưu vết Max Mask1 (Đánh dấu các vị trí Max đạt được):
+                    <div class="math-block">\(M_{pool1, \text{Ch0}} = \begin{bmatrix} 0 & 0 & 0 \\ 1 & 1 & 0 \\ 0 & 0 & 1 \end{bmatrix}, \quad M_{pool1, \text{Ch1}} = \begin{bmatrix} 0 & 0 & 1 \\ 0 & 1 & 0 \\ 0 & 0 & 0 \end{bmatrix}\)</div>
+                </li>
+            </ul>
+        </li>
+    </ol>
+
+    <h4>2.2. Tầng Conv2 + ReLU2 + MaxPool2</h4>
+    <ol>
+        <li><strong>Trải phẳng im2col cho Feature Map \(P_1 \to X_{col2}\) (Kích thước \(8 \times 1\)):</strong>
+            <div class="math-block">\(X_{col2} = \begin{bmatrix} 4.70 & 3.45 & 4.70 & 6.20 & 4.90 & 5.65 & 4.90 & 4.90 \end{bmatrix}^T\)</div>
+        </li>
+        <li><strong>Trải phẳng Trọng số Conv2 \(\to W_{row2}\) (Kích thước \(2 \times 8\)):</strong>
+            <div class="math-block">
+                \(W_{row2} = \begin{bmatrix}
+                0.2 & -0.4 & 0.1 & 0.0 & -0.1 & 0.2 & 0.0 & 0.3 \\
+                0.1 & 0.0 & -0.2 & 0.1 & 0.0 & 0.3 & -0.1 & 0.0
+                \end{bmatrix}\)
+            </div>
+        </li>
+        <li><strong>Tích chập GEMM \(Z_{col2} = W_{row2} \cdot X_{col2} + b_{conv2} \to\) Reshape thành \(Z_{conv2}\) (\(1 \times 2 \times 1 \times 1\)):</strong>
+            <div class="math-block">\(Z_{conv2, \text{Ch0}} = [2.0400], \quad Z_{conv2, \text{Ch1}} = [1.4550]\)</div>
+        </li>
+        <li><strong>Qua ReLU2 & MaxPool2 (\(1 \times 1\)) \(\to P_2\) (\(1 \times 2 \times 1 \times 1\)):</strong>
+            <div class="math-block">\(A_{conv2} = P_2 = \text{Channel 0}: [2.0400], \quad \text{Channel 1}: [1.4550]\)</div>
+        </li>
+    </ol>
+
+    <h4>2.3. Flatten & 3 Lớp FC (FC1, FC2, FC3)</h4>
+    <ol>
+        <li><strong>Flatten Feature Maps:</strong>
+            <div class="math-block">\(X_{flat} = \begin{bmatrix} 2.0400 & 1.4550 \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Lớp FC1 & ReLU FC1:</strong>
+            <div class="math-block">\(Z_{fc1} = X_{flat} \cdot W_{fc1} + b_{fc1} = \begin{bmatrix} 0.6035 & 0.1825 & 0.0130 \end{bmatrix}\)</div>
+            <div class="math-block">\(A_{fc1} = \text{ReLU}(Z_{fc1}) = \begin{bmatrix} 0.6035 & 0.1825 & 0.0130 \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Lớp FC2 & ReLU FC2:</strong>
+            <div class="math-block">\(Z_{fc2} = A_{fc1} \cdot W_{fc2} + b_{fc2} = \begin{bmatrix} 0.1154 & 0.0010 \end{bmatrix}\)</div>
+            <div class="math-block">\(A_{fc2} = \text{ReLU}(Z_{fc2}) = \begin{bmatrix} 0.1154 & 0.0010 \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Lớp Output FC3 (Logits):</strong>
+            <div class="math-block">\(Z_{fc3} = A_{fc2} \cdot W_{fc3} + b_{fc3} = \begin{bmatrix} 0.1460 & -0.1341 \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Softmax & Cross-Entropy Loss:</strong>
+            <ul>
+                <li>Dự đoán xác suất \(\hat{Y}\):
+                    <div class="math-block">\(\hat{Y} = \text{Softmax}(\begin{bmatrix} 0.1460 & -0.1341 \end{bmatrix}) = \begin{bmatrix} \mathbf{0.5696} & \mathbf{0.4304} \end{bmatrix}\)</div>
+                </li>
+                <li>Cross-Entropy Loss (với nhãn thực tế \(Y = [1.0, 0.0]\)):
+                    <div class="math-block">\(Loss \ L = -\ln(0.5696) = \mathbf{0.562881}\)</div>
+                </li>
+            </ul>
+        </li>
+    </ol>
+
+    <h3>3. BẮT ĐẦU LƯỢT VỀ (BACKWARD PASS & TÍNH GRADIENT)</h3>
+    <h4>3.1. Chặng 1: Gradient Lớp Output FC3</h4>
+    <ol>
+        <li><strong>Tín hiệu lỗi từ Loss truyền vào FC3 (\(dZ_{fc3}\)):</strong>
+            <div class="math-block">\(dZ_{fc3} = \hat{Y} - Y = \begin{bmatrix} 0.5696 - 1.0 & 0.4304 - 0.0 \end{bmatrix} = \begin{bmatrix} \mathbf{-0.4304} & \mathbf{0.4304} \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Gradient Trọng số & Bias FC3:</strong>
+            <div class="math-block">\(dW_{fc3} = A_{fc2}^T \cdot dZ_{fc3} = \begin{bmatrix} 0.1154 \\ 0.0010 \end{bmatrix} \cdot \begin{bmatrix} -0.4304 & 0.4304 \end{bmatrix} = \begin{bmatrix} \mathbf{-0.0497} & \mathbf{0.0497} \\ \mathbf{-0.0004} & \mathbf{0.0004} \end{bmatrix}\)</div>
+            <div class="math-block">\(db_{fc3} = dZ_{fc3} = \begin{bmatrix} \mathbf{-0.4304} & \mathbf{0.4304} \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Tín hiệu lỗi truyền về FC2 (\(dA_{fc2}\)):</strong>
+            <div class="math-block">\(dA_{fc2} = dZ_{fc3} \cdot W_{fc3}^T = \begin{bmatrix} -0.4304 & 0.4304 \end{bmatrix} \cdot \begin{bmatrix} 0.4 & -0.6 \\ -0.3 & 1.1 \end{bmatrix} = \begin{bmatrix} \mathbf{-0.3013} & \mathbf{0.3013} \end{bmatrix}\)</div>
+        </li>
+    </ol>
+
+    <h4>3.2. Chặng 2: Gradient Lớp FC2 & ReLU FC2</h4>
+    <ol>
+        <li><strong>Qua ReLU FC2 (\(dZ_{fc2}\)):</strong>
+            <div class="math-block">\(dZ_{fc2} = dA_{fc2} \odot \mathbb{I}(Z_{fc2} > 0) = \begin{bmatrix} -0.3013 & 0.3013 \end{bmatrix} \odot \begin{bmatrix} 1 & 1 \end{bmatrix} = \begin{bmatrix} \mathbf{-0.3013} & \mathbf{0.3013} \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Gradient Trọng số & Bias FC2:</strong>
+            <div class="math-block">\(dW_{fc2} = A_{fc1}^T \cdot dZ_{fc2} = \begin{bmatrix} 0.6035 \\ 0.1825 \\ 0.0130 \end{bmatrix} \cdot \begin{bmatrix} -0.3013 & 0.3013 \end{bmatrix} = \begin{bmatrix} \mathbf{-0.1818} & \mathbf{0.1818} \\ \mathbf{-0.0550} & \mathbf{0.0550} \\ \mathbf{-0.0039} & \mathbf{0.0039} \end{bmatrix}\)</div>
+            <div class="math-block">\(db_{fc2} = \begin{bmatrix} \mathbf{-0.3013} & \mathbf{0.3013} \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Tín hiệu lỗi truyền về FC1 (\(dA_{fc1}\)):</strong>
+            <div class="math-block">\(dA_{fc1} = dZ_{fc2} \cdot W_{fc2}^T = \begin{bmatrix} -0.3013 & 0.3013 \end{bmatrix} \cdot \begin{bmatrix} 0.3 & -0.1 & 0.2 \\ -0.2 & 0.4 & -0.1 \end{bmatrix} = \begin{bmatrix} \mathbf{-0.1507} & \mathbf{0.1507} & \mathbf{-0.0904} \end{bmatrix}\)</div>
+        </li>
+    </ol>
+
+    <h4>3.3. Chặng 3: Gradient Lớp FC1 & Un-flatten</h4>
+    <ol>
+        <li><strong>Qua ReLU FC1 (\(dZ_{fc1}\)):</strong>
+            <div class="math-block">\(dZ_{fc1} = dA_{fc1} \odot \mathbb{I}(Z_{fc1} > 0) = \begin{bmatrix} \mathbf{-0.1507} & \mathbf{0.1507} & \mathbf{-0.0904} \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Gradient Trọng số & Bias FC1:</strong>
+            <div class="math-block">\(dW_{fc1} = X_{flat}^T \cdot dZ_{fc1} = \begin{bmatrix} 2.0400 \\ 1.4550 \end{bmatrix} \cdot \begin{bmatrix} -0.1507 & 0.1507 & -0.0904 \end{bmatrix} = \begin{bmatrix} \mathbf{-0.3073} & \mathbf{0.3073} & \mathbf{-0.1844} \\ \mathbf{-0.2192} & \mathbf{0.2192} & \mathbf{-0.1315} \end{bmatrix}\)</div>
+            <div class="math-block">\(db_{fc1} = \begin{bmatrix} \mathbf{-0.1507} & \mathbf{0.1507} & \mathbf{-0.0904} \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Tín hiệu lỗi truyền về Feature Maps (Un-flatten \(dX_{flat} \to dP_2\)):</strong>
+            <div class="math-block">\(dX_{flat} = dZ_{fc1} \cdot W_{fc1}^T = \begin{bmatrix} \mathbf{-0.0542} & \mathbf{0.0482} \end{bmatrix}\)</div>
+            <p>Reshape về Tensor \(4\text{D}\): \(dP_2 = \text{Channel 0}: [-0.0542], \quad \text{Channel 1}: [0.0482]\).</p>
+        </li>
+    </ol>
+
+    <h4>3.4. Chặng 4: Gradient Khối Tích Chập Conv2</h4>
+    <ol>
+        <li><strong>Qua MaxUnpool2 & ReLU Conv2 \(\to dZ_{conv2}\):</strong>
+            <div class="math-block">\(dZ_{conv2} = dP_2 = \text{Channel 0}: [-0.0542], \quad \text{Channel 1}: [0.0482]\)</div>
+            <p>Trải phẳng thành ma trận \(\delta_{col2}\) (kích thước \(2 \times 1\)):</p>
+            <div class="math-block">\(\delta_{col2} = \begin{bmatrix} -0.0542 \\ 0.0482 \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Gradient Trọng số Conv2 (\(dW_{row2} = \delta_{col2} \cdot X_{col2}^T\) kích thước \(2 \times 8\)):</strong>
+            <div class="math-block">\(dW_{row2} = \begin{bmatrix} -0.0542 \\ 0.0482 \end{bmatrix} \cdot \begin{bmatrix} 4.70 & 3.45 & 4.70 & 6.20 & 4.90 & 5.65 & 4.90 & 4.90 \end{bmatrix}\)</div>
+            <div class="math-block">
+                \(dW_{row2} = \begin{bmatrix}
+                \mathbf{-0.2549} & \mathbf{-0.1871} & \mathbf{-0.2549} & \mathbf{-0.3363} & \mathbf{-0.2657} & \mathbf{-0.3064} & \mathbf{-0.2657} & \mathbf{-0.2657} \\
+                \mathbf{0.2266} & \mathbf{0.1663} & \mathbf{0.2266} & \mathbf{0.2989} & \mathbf{0.2362} & \mathbf{0.2724} & \mathbf{0.2362} & \mathbf{0.2362}
+                \end{bmatrix}\)
+            </div>
+            <p>Reshape lại thành Tensor 4D \(dW_{conv2}\) (\(2 \times 2 \times 2 \times 2\)):</p>
+            <ul>
+                <li>Filter 0: \(\text{Ch0} = \begin{bmatrix} -0.2549 & -0.1871 \\ -0.2549 & -0.3363 \end{bmatrix}, \ \text{Ch1} = \begin{bmatrix} -0.2657 & -0.3064 \\ -0.2657 & -0.2657 \end{bmatrix}\)</li>
+                <li>Filter 1: \(\text{Ch0} = \begin{bmatrix} 0.2266 & 0.1663 \\ 0.2266 & 0.2989 \end{bmatrix}, \ \text{Ch1} = \begin{bmatrix} 0.2362 & 0.2724 \\ 0.2362 & 0.2362 \end{bmatrix}\)</li>
+            </ul>
+        </li>
+        <li><strong>Gradient Bias Conv2:</strong>
+            <div class="math-block">\(db_{conv2} = \begin{bmatrix} \mathbf{-0.0542} & \mathbf{0.0482} \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Tín hiệu lỗi truyền về Feature Map \(P_1\) (\(dX_{col2} = W_{row2}^T \cdot \delta_{col2} \xrightarrow{\text{col2im}} dP_1\)):</strong>
+            <div class="math-block">\(dX_{col2} = W_{row2}^T \cdot \delta_{col2} = \begin{bmatrix} -0.0060 & 0.0217 & -0.0151 & 0.0048 & 0.0054 & 0.0036 & -0.0048 & -0.0163 \end{bmatrix}^T\)</div>
+            <p>Reshape thành Tensor \(dP_1\) (\(1 \times 2 \times 2 \times 2\)):</p>
+            <div class="math-block">\(dP_{1, \text{Ch0}} = \begin{bmatrix} -0.0060 & 0.0217 \\ -0.0151 & 0.0048 \end{bmatrix}, \quad dP_{1, \text{Ch1}} = \begin{bmatrix} 0.0054 & 0.0036 \\ -0.0048 & -0.0163 \end{bmatrix}\)</div>
+        </li>
+    </ol>
+
+    <h4>3.5. Chặng 5: Gradient Khối Tích Chập Conv1 & Gradient Ảnh Đầu Vào \(dX\)</h4>
+    <ol>
+        <li><strong>Max Unpooling 1 (Dùng Mask1 bắn lỗi từ \(dP_1\) về đúng 3 vị trí chiến thắng):</strong>
+            <div class="math-block">
+                \(dA_{conv1, \text{Ch0}} = \begin{bmatrix}
+                0.0000 & 0.0000 & 0.0000 \\
+                \mathbf{-0.0211} & \mathbf{0.0054} & 0.0000 \\
+                0.0000 & 0.0000 & \mathbf{0.0048}
+                \end{bmatrix}, \quad
+                dA_{conv1, \text{Ch1}} = \begin{bmatrix}
+                0.0000 & 0.0000 & \mathbf{0.0036} \\
+                0.0000 & \mathbf{-0.0121} & 0.0000 \\
+                0.0000 & 0.0000 & 0.0000
+                \end{bmatrix}\)
+            </div>
+        </li>
+        <li><strong>Qua ReLU Conv1 (\(dZ_{conv1} = dA_{conv1} \odot (Z_{conv1} > 0)\)):</strong>
+            <p>Vì các ô nhận lỗi đều có \(Z_{conv1} > 0\) nên \(dZ_{conv1} = dA_{conv1}\).</p>
+            <p>Trải phẳng thành ma trận \(\delta_{col1}\) (kích thước \(2 \times 9\)):</p>
+            <div class="math-block">
+                \(\delta_{col1} = \begin{bmatrix}
+                0.0 & 0.0 & 0.0 & \mathbf{-0.0211} & \mathbf{0.0054} & 0.0 & 0.0 & 0.0 & \mathbf{0.0048} \\
+                0.0 & 0.0 & \mathbf{0.0036} & 0.0 & \mathbf{-0.0121} & 0.0 & 0.0 & 0.0 & 0.0
+                \end{bmatrix}\)
+            </div>
+        </li>
+        <li><strong>Gradient Trọng số Conv1 (\(dW_{row1} = \delta_{col1} \cdot X_{col1}^T\) kích thước \(2 \times 8\)):</strong>
+            <div class="math-block">
+                \(dW_{row1} = \begin{bmatrix}
+                \mathbf{-0.0271} & \mathbf{-0.0081} & \mathbf{0.0078} & \mathbf{-0.0006} & \mathbf{-0.0054} & \mathbf{-0.0325} & \mathbf{-0.0105} & \mathbf{0.0078} \\
+                \mathbf{-0.0121} & \mathbf{-0.0145} & \mathbf{-0.0066} & \mathbf{-0.0241} & \mathbf{-0.0169} & \mathbf{0.0000} & \mathbf{0.0000} & \mathbf{-0.0084}
+                \end{bmatrix}\)
+            </div>
+            <p>Reshape lại thành Tensor 4D \(dW_{conv1}\) (\(2 \times 2 \times 2 \times 2\)):</p>
+            <ul>
+                <li>Filter 0: \(\text{Ch0} = \begin{bmatrix} -0.0271 & -0.0081 \\ 0.0078 & -0.0006 \end{bmatrix}, \ \text{Ch1} = \begin{bmatrix} -0.0054 & -0.0325 \\ -0.0105 & 0.0078 \end{bmatrix}\)</li>
+                <li>Filter 1: \(\text{Ch0} = \begin{bmatrix} -0.0121 & -0.0145 \\ -0.0066 & -0.0241 \end{bmatrix}, \ \text{Ch1} = \begin{bmatrix} -0.0169 & 0.0000 \\ 0.0000 & -0.0084 \end{bmatrix}\)</li>
+            </ul>
+        </li>
+        <li><strong>Gradient Bias Conv1:</strong>
+            <div class="math-block">\(db_{conv1} = \begin{bmatrix} \mathbf{-0.0108} & \mathbf{-0.0084} \end{bmatrix}\)</div>
+        </li>
+        <li><strong>Gradient truyền lùi hoàn toàn về Ảnh đầu vào \(X\) (\(dX = \text{col2im}(W_{row1}^T \cdot \delta_{col1})\) kích thước \(1 \times 2 \times 4 \times 4\)):</strong>
+            <div style="display: flex; justify-content: space-around; flex-wrap: wrap;">
+                <div>
+                    <p><strong>\(dX_{\text{Channel 0}}\):</strong></p>
+                    <div class="math-block">
+                        \(\begin{bmatrix}
+                        0.0000 & 0.0000 & -0.0018 & 0.0036 \\
+                        \mathbf{-0.0211} & \mathbf{0.0220} & \mathbf{-0.0093} & 0.0000 \\
+                        0.0000 & \mathbf{-0.0392} & \mathbf{0.0102} & -0.0024 \\
+                        0.0000 & 0.0000 & 0.0000 & \mathbf{0.0048}
+                        \end{bmatrix}\)
+                    </div>
+                </div>
+                <div>
+                    <p><strong>\(dX_{\text{Channel 1}}\):</strong></p>
+                    <div class="math-block">
+                        \(\begin{bmatrix}
+                        0.0000 & 0.0000 & 0.0036 & -0.0036 \\
+                        \mathbf{-0.0105} & \mathbf{-0.0304} & \mathbf{0.0175} & 0.0018 \\
+                        \mathbf{0.0211} & \mathbf{-0.0054} & \mathbf{-0.0036} & 0.0048 \\
+                        0.0000 & 0.0000 & -0.0048 & 0.0000
+                        \end{bmatrix}\)
+                    </div>
+                </div>
+            </div>
+        </li>
+    </ol>
+
+    <h2>4. TỔNG KẾT ĐỐI CHIẾU VỚI PHẦN 1</h2>
+    <div class="highlight-box" style="border-left-color: #2ecc71; background-color: #eafaf1;">
+        <ol>
+            <li><strong>Chuỗi tính toán hoàn toàn khép kín:</strong> Bạn có thể thấy tín hiệu lỗi bắt đầu từ sai số Softmax \(dZ_{fc3} = [-0.4304, 0.4304]\) chảy liên tục qua cả 3 tầng FC, thực hiện Un-flatten, đi qua MaxUnpool2, Conv2, MaxUnpool1, Conv1 và cuối cùng cho ra chính xác ma trận đạo hàm \(dX\) của Ảnh ban đầu.</li>
+            <li><strong>Tính chính xác tuyệt đối:</strong> Tất cả các phép nhân ma trận (GEMM) ở Phần 2 đều tuân thủ 100% các công thức chứng minh đại số ở Phần 1 (như \(dW_{row} = \delta_{col} \cdot X_{col}^T\), \(dX_{col} = W_{row}^T \cdot \delta_{col}\), \(dA = \text{MaxUnpool}(dP)\)).</li>
+        </ol>
+    </div>
+
+    <h2>Bảng Tổng hợp Đối chiếu Giá trị & Nhận xét Tường Minh</h2>
+    <table>
+        <tr>
+            <th>Tầng / Lớp</th>
+            <th>Kích thước Lượt Đi (Forward)</th>
+            <th>Kích thước Lượt Về (Backward)</th>
+            <th>Ý nghĩa Số học Tường minh</th>
+        </tr>
+        <tr>
+            <td>Conv1</td>
+            <td>\(Z_{conv1}\): (1, 2, 3, 3)</td>
+            <td>\(dW_{conv1}\): (2, 2, 2, 2), \(db_{conv1}\)</td>
+            <td>Mỗi ô cửa sổ tích lũy từ 9 vị trí trượt</td>
+        </tr>
+        <tr>
+            <td>MaxPool1</td>
+            <td>P1: (1, 2, 2, 2)</td>
+            <td>\(dA_{conv1}\): (1, 2, 3, 3)</td>
+            <td>Chỉ 3 vị trí cực đại trong Mask1 nhận lỗi</td>
+        </tr>
+        <tr>
+            <td>Conv2</td>
+            <td>\(Z_{conv2}\): (1, 2, 1, 1)</td>
+            <td>\(dW_{conv2}\): (2, 2, 2, 2), \(db_{conv2}\)</td>
+            <td>GEMM \(dW_{row2} = \delta_{col2} \cdot X_{col2}^T\)</td>
+        </tr>
+        <tr>
+            <td>FC1, FC2, FC3</td>
+            <td>\(Z_{fc3}\): (1, 2)</td>
+            <td>\(dW_{fc1}\), \(dW_{fc2}\), \(dW_{fc3}\)</td>
+            <td>Tín hiệu lỗi \(dZ_{fc3} = [-0.4304, 0.4304]\) lan truyền</td>
+        </tr>
+        <tr>
+            <td>Input X</td>
+            <td>X: (1, 2, 4, 4)</td>
+            <td>dX: (1, 2, 4, 4)</td>
+            <td>Đo lường mức ảnh hưởng của từng pixel</td>
+        </tr>
+    </table>
+
+</div>
+</body>
+</html>

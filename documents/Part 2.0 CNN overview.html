@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tài Liệu Tổng Kết Giai Đoạn 1: Forward Pass & Số Học CNN</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 1000px; margin: 0 auto; padding: 20px; background-color: #f4f7f6; }
+        h1, h2, h3, h4 { color: #2c3e50; }
+        h1 { text-align: center; border-bottom: 3px solid #e67e22; padding-bottom: 10px; margin-bottom: 10px; }
+        h2 { border-bottom: 2px solid #bdc3c7; padding-bottom: 5px; margin-top: 40px; color: #d35400; }
+        h3 { margin-top: 25px; color: #34495e; }
+        .subtitle { text-align: center; font-size: 1.1em; color: #7f8c8d; font-weight: bold; margin-bottom: 40px; line-height: 1.8; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 25px; background-color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-radius: 5px; overflow: hidden; }
+        th, td { border: 1px solid #ecf0f1; padding: 12px 15px; text-align: left; }
+        th { background-color: #e67e22; color: white; font-weight: 600; text-align: center; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        pre { background-color: #282c34; color: #abb2bf; padding: 20px; border-radius: 8px; overflow-x: auto; font-family: 'Consolas', 'Courier New', monospace; font-size: 0.95em; line-height: 1.5; }
+        code { font-family: 'Consolas', 'Courier New', monospace; background-color: #f1f2f6; padding: 2px 5px; border-radius: 3px; color: #e74c3c; }
+        .container { background-color: white; padding: 40px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        .math-block { overflow-x: auto; margin: 20px 0; padding: 15px; background-color: #f8f9fa; border-left: 4px solid #e67e22; border-radius: 0 5px 5px 0; }
+        .note-block { margin: 20px 0; padding: 15px; background-color: #e8f6f3; border-left: 4px solid #1abc9c; border-radius: 0 5px 5px 0; }
+        ul, ol { margin-bottom: 20px; }
+        li { margin-bottom: 8px; }
+        strong { color: #2c3e50; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>TÀI LIỆU TỔNG KẾT GIAI ĐOẠN 1: FORWARD PASS & SỐ HỌC CNN</h1>
+        <div class="subtitle">CNN MASTERY PROTOCOL<br>Khóa học Chuyên sâu: Xây dựng Mạng Nơ-ron Tích chập từ Con số 0 (NumPy thuần)<br>Đồ án Benchmark: Mạng LeNet-5 trên tập dữ liệu MNIST</div>
+
+        <h3>MỤC TIÊU & PHẠM VI TÀI LIỆU</h3>
+        <p>Tài liệu này hệ thống hóa toàn bộ kiến thức lý thuyết, công thức toán học, mô phỏng ma trận im2col, biến đổi Tensor 3D/4D, cùng toàn bộ các câu hỏi thắc mắc và lời giải đáp trong Giai đoạn 1: Lan truyền xuôi (Forward Pass).</p>
+        <p><strong>Mục tiêu chính:</strong> Giúp học viên nắm vững bản chất toán hình học trước khi tiến hành viết mã nguồn Python/NumPy và chuyển sang Giai đoạn 2 (Backpropagation).</p>
+
+        <h2>1. SỐ HỌC TÍCH CHẬP 2D/3D & THUẬT TOÁN IM2COL</h2>
+        
+        <h3>1.1. Phép Tích chập (Convolution) vs. Tương quan chéo (Cross-Correlation)</h3>
+        <p>Trong giải tích tín hiệu truyền thống, phép tích chập 2D giữa ảnh \( I \) và Kernel \( K \) được định nghĩa có sự xoay Kernel 180&deg;:</p>
+        <div class="math-block">\[ Convolution\ (Thuần\ toán\ học): (I*K)_{i,j}=\sum_{m}\sum_{n}I_{i-m,j-n}K_{m,n} \]</div>
+        
+        <p>Tuy nhiên, trong các thư viện Deep Learning (PyTorch, TensorFlow, Caffe), phép toán thực sự được dùng trong Forward Pass là Tương quan chéo (Cross-Correlation) (giữ nguyên Kernel không lật):</p>
+        <div class="math-block">\[ Cross-Correlation\ (CNN\ Forward): (I*K)_{i,j}=\sum_{m}\sum_{n}I_{i+m,j+n}K_{m,n} \]</div>
+        
+        <p><strong>Lý do:</strong> Trọng số Kernel \( K \) là các tham số học được (trainable parameters). Việc lật hay không lật chỉ làm thay đổi vị trí khởi tạo ban đầu; quá trình Backpropagation sẽ tự động điều chỉnh giá trị Kernel thích hợp. Giữ nguyên Kernel giúp tiết kiệm thao tác tính toán trong Forward Pass.</p>
+
+        <h3>1.2. Công thức Kích thước Đầu ra & Biến đổi Tensor 4D</h3>
+        <p>Cho đầu vào \( H_{in} \times W_{in} \), Kernel \( k_{1} \times k_{2} \), Zero Padding \( p \), Stride \( s \):</p>
+        <div class="math-block">
+            \[ H_{out}=\left\lfloor\frac{H_{in}+2p-k_{1}}{s}\right\rfloor+1 \]
+            \[ W_{out}=\left\lfloor\frac{W_{in}+2p-k_{2}}{s}\right\rfloor+1 \]
+        </div>
+        <p>Trong Mini-batch thực tế, dữ liệu được biểu diễn dưới dạng Tensor 4D:</p>
+        <ul>
+            <li><strong>Input \( X \):</strong> \( (N, C_{in}, H_{in}, W_{in}) \) với \( N \) là Batch size, \( C_{in} \) là số kênh màu (RGB=3).</li>
+            <li><strong>Weight \( W \):</strong> \( (C_{out}, C_{in}, k_{1}, k_{2}) \) gồm \( C_{out} \) bộ filters.</li>
+            <li><strong>Output \( Z \):</strong> \( (N, C_{out}, H_{out}, W_{out}) \).</li>
+        </ul>
+
+        <h3>1.3. Bản chất Thuật toán im2col (Image to Column)</h3>
+        <p>Để tránh việc phải sử dụng 6-7 vòng lặp for lồng nhau cực kỳ chậm trong Python, thuật toán im2col duỗi các cửa sổ trượt 3D thành ma trận 2D để biến phép tích chập thành một phép Nhân Ma Trận Tổng Quát (GEMM) duy nhất:</p>
+        <ul>
+            <li><strong>Ma trận Đầu vào \( X_{col} \):</strong> Kích thước \( (C_{in} \cdot k_{1} \cdot k_{2}) \times (N \cdot H_{out} \cdot W_{out}) \).
+                <ul>
+                    <li>Chiều Dọc (Hàng): Xếp chồng tất cả \( C_{in} \) kênh màu của vùng cửa sổ trượt.</li>
+                    <li>Chiều Ngang (Cột): Nối tiếp tất cả các ô cửa sổ trượt của toàn bộ N ảnh trong Batch.</li>
+                </ul>
+            </li>
+            <li><strong>Ma trận Trọng số \( W_{row} \):</strong> Kích thước \( C_{out} \times (C_{in} \cdot k_{1} \cdot k_{2}) \).
+                <ul>
+                    <li>Mỗi Hàng: Là một Filter được duỗi phẳng trải dài trên toàn bộ \( C_{in} \) kênh màu.</li>
+                </ul>
+            </li>
+        </ul>
+        <p><strong>Phép nhân GEMM:</strong></p>
+        <div class="math-block">\[ Z_{col}=W_{row} \cdot X_{col} + b \quad \Rightarrow \text{Kích thước: } C_{out} \times (N \cdot H_{out} \cdot W_{out}) \]</div>
+        <p>Sau đó chỉ cần reshape \( Z_{col} \) về Tensor 4D \( (N, C_{out}, H_{out}, W_{out}) \).</p>
+
+        <h4>Ví dụ Minh họa Số liệu Trực quan im2col (Batch \( N=3 \) Ảnh \( 3 \times 3 \times 3 \) RGB, 2 Filters \( 2 \times 2 \times 3 \)):</h4>
+        <table>
+            <tr>
+                <th>Ma trận</th>
+                <th>Kích thước (Hàng &times; Cột)</th>
+                <th>Cấu trúc Chi tiết & Ý nghĩa Toán học</th>
+            </tr>
+            <tr>
+                <td>\( X_{col} \)</td>
+                <td>\( 12 \times 12 \)<br>\( (3 \cdot 2 \cdot 2) \times (3 \cdot 2 \cdot 2) \)</td>
+                <td>
+                    &bull; 12 Hàng: 4 hàng đầu trích từ Kênh Red, 4 hàng giữa từ Green, 4 hàng cuối từ Blue.<br>
+                    &bull; 12 Cột: 4 cửa sổ ảnh 0 (Cột 0-3), 4 cửa sổ ảnh 1 (Cột 4-7), 4 cửa sổ ảnh 2 (Cột 8-11).
+                </td>
+            </tr>
+            <tr>
+                <td>\( W_{row} \)</td>
+                <td>\( 2 \times 12 \)<br>\( 2 \times (3 \cdot 2 \cdot 2) \)</td>
+                <td>
+                    &bull; Hàng 0: Duỗi phẳng 12 trọng số (RGB) của Filter 0.<br>
+                    &bull; Hàng 1: Duỗi phẳng 12 trọng số (RGB) của Filter 1.
+                </td>
+            </tr>
+            <tr>
+                <td>\( Z_{col} \)</td>
+                <td>\( 2 \times 12 \)</td>
+                <td>
+                    &bull; Kết quả phép nhân (2 &times; 12) &bull; (12 &times; 12)<br>
+                    &bull; Hàng 0: Tích chập Filter 0 trên 12 cửa sổ.<br>
+                    &bull; Hàng 1: Tích chập Filter 1 trên 12 cửa sổ.
+                </td>
+            </tr>
+        </table>
+
+        <h2>2. CÁC LỚP PHI TUYẾN (ACTIVATION) & HẠ MẪU (POOLING)</h2>
+        
+        <h3>2.1. Bản chất Hàm Kích hoạt Phi tuyến (Activation Functions)</h3>
+        <p>Tại sao cần Phi tuyến? Nếu không có hàm kích hoạt phi tuyến, xếp chồng 100 lớp tích chập cũng chỉ tương đương 1 biến đổi tuyến tính duy nhất \( Z=W_{net} \cdot X \). Mạng sẽ không thể học được các ranh giới phức tạp.</p>
+        <p><strong>Góc nhìn hình học RECOS:</strong> Hàm ReLU thực hiện phép 'nắn thẳng' (Rectification) trên mặt cầu đơn vị. Nó cắt tất cả giá trị âm (nhiễu nền/không khớp) về 0, giữ nguyên giá trị dương (đặc trưng kích hoạt), tạo ra tính thưa (sparsity) giúp mạng phân vùng đặc trưng tối ưu.</p>
+
+        <table>
+            <tr>
+                <th>Hàm Kích hoạt</th>
+                <th>Công thức Toán học</th>
+                <th>Miền Giá trị</th>
+                <th>Ưu điểm & Ứng dụng</th>
+                <th>Nhược điểm chính</th>
+            </tr>
+            <tr>
+                <td>Sigmoid</td>
+                <td>\( \sigma(z)=\frac{1}{1+e^{-z}} \)</td>
+                <td>\( (0, 1) \)</td>
+                <td>Mạng nơ-ron cổ điển, xác suất nhị phân.</td>
+                <td>Vanishing Gradient, Not Zero-centered.</td>
+            </tr>
+            <tr>
+                <td>Tanh</td>
+                <td>\( \tanh(z)=\frac{e^{z}-e^{-z}}{e^{z}+e^{-z}} \)</td>
+                <td>\( (-1, 1) \)</td>
+                <td>Dùng trong LeNet-5 nguyên bản (1998), Zero-centered.</td>
+                <td>Bị bão hòa Gradient khi z lớn.</td>
+            </tr>
+            <tr>
+                <td>ReLU</td>
+                <td>\( f(z)=\max(0,z) \)</td>
+                <td>\( [0, +\infty) \)</td>
+                <td>Chuẩn mực CNN hiện đại, tính toán siêu nhanh, tạo Sparsity.</td>
+                <td>Sự cố Dying ReLU (nơ-ron 'chết').</td>
+            </tr>
+            <tr>
+                <td>Leaky ReLU</td>
+                <td>\( f(z)=\max(\alpha z, z) \) (\( \alpha \approx 0.01 \))</td>
+                <td>\( (-\infty, +\infty) \)</td>
+                <td>Khắc phục Dying ReLU, cho phép gradient nhỏ chảy qua.</td>
+                <td>Cần chọn tinh chỉnh siêu tham số \( \alpha \).</td>
+            </tr>
+        </table>
+
+        <h3>2.2. Lớp Hạ mẫu (Pooling Layer) & Ma trận Lưu vết (Max Mask)</h3>
+        <p><strong>Mục đích:</strong> Giảm kích thước không gian (H, W), giảm chi phí tính toán, tạo tính bất biến với dịch chuyển nhẹ (Translation Invariance). Lớp Pooling không có tham số học được (W, b) và hoạt động độc lập trên từng kênh.</p>
+        <ul>
+            <li><strong>MaxPooling:</strong> Lấy giá trị lớn nhất trong cửa sổ \( P_{h} \times P_{w} \).</li>
+            <li><strong>Average Pooling:</strong> Lấy giá trị trung bình trong cửa sổ (dùng trong LeNet-5 gốc).</li>
+        </ul>
+        <div class="note-block">
+            <strong>Ma trận Mặt nạ Max Mask (Index Switch) cho Backprop:</strong> Vì MaxPooling loại bỏ phần lớn điểm ảnh, trong Forward Pass bắt buộc phải lưu trữ ma trận mặt nạ chứa giá trị 1 tại vị trí cực đại chiến thắng (winning unit) và 0 tại các ô khác. Trong Backward Pass, Gradient lỗi chỉ được truyền về đúng các vị trí số 1 này!
+        </div>
+
+        <h2>3. LUỒNG DỮ LIỆU TENSOR HOÀN CHỈNH CHO LENET-5 TRÊN MNIST</h2>
+        <p>Mô hình LeNet-5 biến thể hiện đại (dùng ReLU & MaxPooling) xử lý ảnh MNIST \( (28 \times 28 \times 1) \) với Mini-batch \( N=64 \) có chuỗi các tầng và ma trận im2col tương ứng như sau:</p>
+        
+        <table>
+            <tr>
+                <th>Tầng (Layer)</th>
+                <th>Kích thước Tensor Vào</th>
+                <th>Ma trận \( X_{col} \)</th>
+                <th>Ma trận \( W_{row} \)</th>
+                <th>Kết quả GEMM \( Z_{col} \)</th>
+                <th>Tensor Đầu ra</th>
+            </tr>
+            <tr>
+                <td>Conv1</td>
+                <td>\( 64 \times 1 \times 28 \times 28 \)</td>
+                <td>\( 25 \times 50,176 \)<br>\( (1 \cdot 5 \cdot 5) \times (64 \cdot 28 \cdot 28) \)</td>
+                <td>\( 6 \times 25 \)<br>\( 6 \times (1 \cdot 5 \cdot 5) \)</td>
+                <td>\( 6 \times 50,176 \)</td>
+                <td>\( 64 \times 6 \times 28 \times 28 \)</td>
+            </tr>
+            <tr>
+                <td>Pool1 (2x2)</td>
+                <td>\( 64 \times 6 \times 28 \times 28 \)</td>
+                <td>(Lưu Mask \( 64 \times 6 \times 28 \times 28 \))</td>
+                <td></td>
+                <td></td>
+                <td>\( 64 \times 6 \times 14 \times 14 \)</td>
+            </tr>
+            <tr>
+                <td>Conv2</td>
+                <td>\( 64 \times 6 \times 14 \times 14 \)</td>
+                <td>\( 150 \times 6,400 \)<br>\( (6 \cdot 5 \cdot 5) \times (64 \cdot 10 \cdot 10) \)</td>
+                <td>\( 16 \times 150 \)<br>\( 16 \times (6 \cdot 5 \cdot 5) \)</td>
+                <td>\( 16 \times 6,400 \)</td>
+                <td>\( 64 \times 16 \times 10 \times 10 \)</td>
+            </tr>
+            <tr>
+                <td>Pool2 (2x2)</td>
+                <td>\( 64 \times 16 \times 10 \times 10 \)</td>
+                <td>(Lưu Mask \( 64 \times 16 \times 10 \times 10 \))</td>
+                <td></td>
+                <td></td>
+                <td>\( 64 \times 16 \times 5 \times 5 \)</td>
+            </tr>
+            <tr>
+                <td>Flatten</td>
+                <td>\( 64 \times 16 \times 5 \times 5 \)</td>
+                <td>Duỗi phẳng đặc trưng</td>
+                <td></td>
+                <td></td>
+                <td>\( 64 \times 400 \)</td>
+            </tr>
+            <tr>
+                <td>FC1 (Dense)</td>
+                <td>\( 64 \times 400 \)</td>
+                <td>Vector 2D \( 64 \times 400 \)</td>
+                <td>\( 400 \times 120 \)</td>
+                <td>\( 64 \times 120 \)</td>
+                <td>\( 64 \times 120 \)</td>
+            </tr>
+            <tr>
+                <td>FC2 (Dense)</td>
+                <td>\( 64 \times 120 \)</td>
+                <td>Vector 2D \( 64 \times 120 \)</td>
+                <td>\( 120 \times 84 \)</td>
+                <td>\( 64 \times 84 \)</td>
+                <td>\( 64 \times 84 \)</td>
+            </tr>
+            <tr>
+                <td>Output Softmax</td>
+                <td>\( 64 \times 84 \)</td>
+                <td>Vector 2D \( 64 \times 84 \)</td>
+                <td>\( 84 \times 10 \)</td>
+                <td>\( 64 \times 10 \)</td>
+                <td>\( 64 \times 10 \) (Softmax)</td>
+            </tr>
+        </table>
+
+        <p><strong>Bản chất Lớp FC (Fully Connected / Dense) & Mối quan hệ CNN - ANN:</strong></p>
+        <p>Mô hình CNN thực chất gồm 2 phần:</p>
+        <ol>
+            <li><strong>Feature Extractor (Conv + ReLU + Pool):</strong> Trích xuất các đặc trưng hình học cục bộ từ thấp đến cao.</li>
+            <li><strong>Classifier / Decision Subnet (FC1 + FC2 + Softmax):</strong> Mạng ANN truyền thống (Multilayer Perceptron) nhận vector đặc trưng sau khi Flatten để đưa ra quyết định phân loại.</li>
+        </ol>
+        <p>Khác với Conv2D kết nối cục bộ và chia sẻ trọng số, lớp FC kết nối mọi nơ-ron đầu vào với mọi nơ-ron đầu ra theo công thức: \( Z=X \cdot W+b \).</p>
+
+        <h2>4. TỔNG HỢP CÁC BÀI TẬP KIỂM TRA & THẮC MẮC CỦA HỌC VIÊN</h2>
+        
+        <h4>CÂU HỎI 1: BÀI TẬP SỐ HỌC TÍCH CHẬP BƯỚC 1</h4>
+        <p><strong>Đề bài:</strong> Cho Batch \( N=32 \) ảnh \( 28 \times 28 \times 3 \) RGB, Conv2D có 16 filters \( 5 \times 5 \), \( p=0 \), \( s=1 \). Tính \( H_{out} \times W_{out} \), kích thước \( X_{col} \), \( W_{row} \) và \( Z_{col} \).</p>
+        <p><strong>Lời giải Học viên & Giáo sư xác nhận:</strong></p>
+        <ul>
+            <li>\( H_{out}=W_{out}=(28+0-5)/1+1=24 \Rightarrow \) Output là \( 24 \times 24 \times 16 \)</li>
+            <li>\( X_{col}=(3 \cdot 5 \cdot 5) \times (32 \cdot 24 \cdot 24) = 75 \times 18,432 \)</li>
+            <li>\( W_{row}=16 \times (3 \cdot 5 \cdot 5) = 16 \times 75 \)</li>
+            <li>\( Z_{col} \) \( (16 \times 75) \cdot (75 \times 18,432) = 16 \times 18,432 \Rightarrow \) Reshape về \( (32, 16, 24, 24) \).</li>
+        </ul>
+
+        <h4>CÂU HỎI 2: THẮC MẮC TẠI SAO \( W_{row} \) TRẢI NGANG VÀ \( X_{col} \) TRẢI DỌC?</h4>
+        <p><strong>Thắc mắc Học viên:</strong> Ma trận trọng số \( W_{row} \) là trải ngang chứ không phải trải dọc như \( X_{col} \) sao?</p>
+        <p><strong>Giải thích Giáo sư:</strong> Đúng chính xác! Điều này xuất phát từ quy tắc nhân ma trận GEMM: Phần tử \( Z_{i,j} = \) (Hàng i của Ma trận trước) &times; (Cột j của Ma trận sau).</p>
+        <ul>
+            <li>\( W_{row} \) trải <strong>NGANG</strong> \( (C_{out} \times K_{flat}) \): Mỗi Hàng đại diện cho 1 Filter.</li>
+            <li>\( X_{col} \) trải <strong>DỌC</strong> \( (K_{flat} \times N_{windows}) \): Mỗi Cột đại diện cho 1 Cửa sổ trượt.</li>
+        </ul>
+        <p>Sự 'vuông góc' này giúp phép nhân \( W_{row} \cdot X_{col} \) thực hiện tích vô hướng (Dot Product) tính tích chập cho TẤT CẢ Filters trên TẤT CẢ Cửa sổ trượt cùng một lúc!</p>
+
+        <h4>CÂU HỎI 3: BÀI TẬP RELU, MAXPOOLING & CHỈ SỐ MA TRẬN MAX MASK</h4>
+        <p><strong>Đề bài:</strong> Cho ma trận \( Z_{test} \) kích thước \( 4 \times 4 \). Cho qua ReLU, MaxPooling \( 2 \times 2 \) stride 2 và viết ma trận Max Mask.</p>
+        <p><strong>Phân tích & Soi xét của Giáo sư:</strong> Học viên làm đúng 95% giá trị cực đại (1, 4, 6, 1.5). Giáo sư đính chính vị trí chỉ số 1 trong ma trận Max Mask: Chỉ có đúng 4 số 1 nằm ở các vị trí chiến thắng trong 4 cửa sổ:</p>
+        <div class="math-block">
+            \[ Mask_{pool}=\begin{bmatrix}0&1&1&0\\ 0&0&0&0\\ 0&0&0&0\\ 0&1&1&0\end{bmatrix} \]
+        </div>
+        <p>tương ứng tọa độ (0,1), (0,2), (3,1), (3,2).</p>
+
+        <h4>CÂU HỎI 4: ẢNH HƯỞNG CỦA BATCH SIZE (N) LÊN \( X_{col} \) VÀ \( W_{row} \)</h4>
+        <p><strong>Đề bài:</strong> Trong LeNet-5, khi tăng Batch Size từ \( N=64 \) lên \( N=128 \), \( X_{col1} \) và \( W_{row1} \) thay đổi thế nào?</p>
+        <p><strong>Lời giải Học viên xuất sắc:</strong></p>
+        <ul>
+            <li>\( X_{col1} \) đổi từ \( 25 \times 50,176 \) thành \( 25 \times 100,352 \) (số cột tăng gấp đôi do nối tiếp 128 ảnh).</li>
+            <li>\( W_{row1} \) giữ nguyên \( 6 \times 25 \) vì ma trận trọng số chỉ phụ thuộc vào kiến trúc Filter, hoàn toàn không phụ thuộc vào Batch Size N.</li>
+        </ul>
+
+        <div class="note-block" style="background-color: #fdf2e9; border-left-color: #d35400;">
+            <h3 style="margin-top: 0; color: #d35400;">QUY TẮC NẰM LÒNG ĐÚC KẾT TỪ GIAI ĐOẠN 1</h3>
+            <ol>
+                <li><strong>Tư duy Vector hóa GEMM:</strong> Luôn nhớ \( X_{col} \) duỗi <strong>DỌC</strong> \( (K_{flat} \times N_{windows}) \) và \( W_{row} \) duỗi <strong>NGANG</strong> \( (C_{out} \times K_{flat}) \).</li>
+                <li><strong>Lưu vết MaxPooling:</strong> Không bao giờ quên lưu giữ ma trận \( Mask_{pool} \) trong Forward pass để phục vụ Max Unpooling trong Backward pass.</li>
+                <li><strong>Sự tách biệt của FC và Conv:</strong> Conv2D đóng vai trò trích xuất đặc trưng hình học cục bộ; FC đóng vai trò mạng phân loại ANN đứng đằng sau.</li>
+                <li><strong>Sẵn sàng cho Giai đoạn 2:</strong> Toàn bộ kích thước Tensor và Ma trận thu được ở Giai đoạn 1 chính là cơ sở để tính đạo hàm dW, dX và db trong Backpropagation!</li>
+            </ol>
+        </div>
+
+    </div>
+</body>
+</html>
