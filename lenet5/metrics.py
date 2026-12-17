@@ -16,7 +16,18 @@ def compute_confusion_matrix(y_true: np.ndarray, y_pred: np.ndarray, num_classes
 
 
 def top_k_accuracy(probs: np.ndarray, y_true: np.ndarray, k: int = 3) -> float:
-    """Tính độ chính xác Top-K (mô hình đoán trúng nhãn thật trong K xác suất cao nhất)."""
+    """Tính độ chính xác Top-K với 1 <= k <= số lớp, trên tập không rỗng."""
+    probs = np.asarray(probs)
+    y_true = np.asarray(y_true)
+    if (probs.ndim != 2 or 0 in probs.shape or probs.dtype.kind not in "fiu"
+            or not np.all(np.isfinite(probs))):
+        raise ValueError("probs must be a nonempty finite real array of shape (N, C)")
+    if (isinstance(k, (bool, np.bool_)) or not isinstance(k, (int, np.integer))
+            or not 1 <= k <= probs.shape[1]):
+        raise ValueError("k must be an integer in [1, number of classes]")
+    if (y_true.shape != (probs.shape[0],) or y_true.dtype.kind not in "iu"
+            or np.any(y_true < 0) or np.any(y_true >= probs.shape[1])):
+        raise ValueError("y_true must contain one valid integer class index per sample")
     top_k_preds = np.argsort(probs, axis=1)[:, -k:]
     matches = np.any(top_k_preds == y_true.reshape(-1, 1), axis=1)
     return float(np.mean(matches))
@@ -129,6 +140,8 @@ def evaluate_model(
         all_targets.append(targets)
         all_probs.append(probs)
 
+    if total_samples == 0:
+        raise ValueError("Cannot evaluate an empty dataloader")
     avg_loss = total_loss / total_samples
     y_pred = np.concatenate(all_preds, axis=0)
     y_true = np.concatenate(all_targets, axis=0)
@@ -136,6 +149,7 @@ def evaluate_model(
 
     cm = compute_confusion_matrix(y_true, y_pred, num_classes=num_classes)
     metrics = compute_classification_metrics(cm)
-    metrics["top3_accuracy"] = top_k_accuracy(probs_full, y_true, k=3)
+    # Nếu mô hình có dưới ba lớp, Top-3 bao gồm tất cả lớp hiện có.
+    metrics["top3_accuracy"] = top_k_accuracy(probs_full, y_true, k=min(3, probs_full.shape[1]))
 
     return avg_loss, metrics, cm

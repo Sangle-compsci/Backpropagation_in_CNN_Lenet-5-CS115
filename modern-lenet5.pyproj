@@ -5,7 +5,7 @@
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectGuid>{2f4b6723-c16b-49e9-b1a3-863915b29b35}</ProjectGuid>
     <ProjectHome />
-    <StartupFile>analyze_data.py</StartupFile>
+    <StartupFile>view_matrix.py</StartupFile>
     <SearchPath />
     <WorkingDirectory>.</WorkingDirectory>
     <OutputPath>.</OutputPath>
@@ -32,6 +32,7 @@
     <Compile Include="tests\test_gradcheck.py" />
     <Compile Include="train_mnist.py" />
     <Compile Include="view_matrix.py" />
+    <Compile Include="visualize_extra.py" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="lenet5" />

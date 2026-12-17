@@ -1,0 +1,523 @@
+{
+  "created_utc": "2026-11-15T16:52:31.617988+00:00",
+  "python": "3.11.9",
+  "numpy": "2.4.4",
+  "checkpoint": "best_modern_lenet5.npz",
+  "checkpoint_sha256": "015636c1fb9a167e4527b72f3719d6909e2916625202e230daa1c1b8f06636b5",
+  "normalization_mean": [
+    0.13065299842159087
+  ],
+  "normalization_std": [
+    0.30810248373519705
+  ],
+  "normalization_eps": 1e-07,
+  "original_train_class_counts": [
+    5923,
+    6742,
+    5958,
+    6131,
+    5842,
+    5421,
+    5918,
+    6265,
+    5851,
+    5949
+  ],
+  "split_class_counts": {
+    "train": [
+      5319,
+      6067,
+      5361,
+      5487,
+      5255,
+      4913,
+      5329,
+      5657,
+      5243,
+      5369
+    ],
+    "validation": [
+      604,
+      675,
+      597,
+      644,
+      587,
+      508,
+      589,
+      608,
+      608,
+      580
+    ],
+    "test": [
+      980,
+      1135,
+      1032,
+      1010,
+      982,
+      892,
+      958,
+      1028,
+      974,
+      1009
+    ]
+  },
+  "parameter_count": 61706,
+  "gradient_check_pass_groups": 11,
+  "gradient_results": [
+    {
+      "name": "Conv1.dW",
+      "relative_error": 1.2786638767358111e-08,
+      "passed": true
+    },
+    {
+      "name": "Conv1.db",
+      "relative_error": 2.916890344028053e-08,
+      "passed": true
+    },
+    {
+      "name": "Conv2.dW",
+      "relative_error": 6.457305441673615e-10,
+      "passed": true
+    },
+    {
+      "name": "Conv2.db",
+      "relative_error": 2.0065884963027394e-09,
+      "passed": true
+    },
+    {
+      "name": "FC1.dW",
+      "relative_error": 4.2324203486933824e-10,
+      "passed": true
+    },
+    {
+      "name": "FC1.db",
+      "relative_error": 6.653195944809334e-10,
+      "passed": true
+    },
+    {
+      "name": "FC2.dW",
+      "relative_error": 2.218953861973531e-09,
+      "passed": true
+    },
+    {
+      "name": "FC2.db",
+      "relative_error": 7.022516636362143e-10,
+      "passed": true
+    },
+    {
+      "name": "FC3.dW",
+      "relative_error": 4.336553348958175e-09,
+      "passed": true
+    },
+    {
+      "name": "FC3.db",
+      "relative_error": 8.864880863816367e-10,
+      "passed": true
+    },
+    {
+      "name": "Input.dX",
+      "relative_error": 9.718182307669035e-09,
+      "passed": true
+    }
+  ],
+  "preprocessing_source": "fit on historical MNIST train split, seed 42",
+  "source_sha256": {
+    "report\\scripts\\verify_results.py": "79a48fb0813ea51e1ce15216fe6fbd2456b5b6e0c12bbfbe31c5d9401bce5df9",
+    "tests\\test_gradcheck.py": "a55176c1deb20a356c5ccc4ca8655e1c9ee2cf40208edf354f4f28083477254f",
+    "train_mnist.py": "232ffcce4c92f48d4fa172993234d28e8f0c303e8513c262276b4723e056478a",
+    "lenet5\\__init__.py": "79e85310da9a464aa4fbbfbc19fb3e3737c33018168cbefe5d50467d953e1a3f",
+    "lenet5\\data.py": "8253e2beb32f8405987a2c4eade16acef1aad6ef8a1e5c51db4e8479cf783d7a",
+    "lenet5\\im2col.py": "47d3fafcf0b8615cbcd428e99ffdb17e80108913093314f8e895b55c61dd7ee3",
+    "lenet5\\layers.py": "eeb5c86d88336d209bfd40be4eab6db51926f04275679fb72cf9fda002bd3ffd",
+    "lenet5\\losses.py": "0806eb19b381a09db9aa7c8bc1476882102daa9232d21deefd9f83c0a36b16f6",
+    "lenet5\\metrics.py": "d03738ac95c085c521fb7353c1d6b91aa7f5cbf2bc9fb97111e8c385ada94899",
+    "lenet5\\model.py": "408ba4259c2e62f0dcfbbede734e3af9a9d8322df8cb0bb46052659b184c9917",
+    "lenet5\\optim.py": "ebea30114b091683aa6dc0929773f2f89df07da32a6a9f677f319e75d2fc8128"
+  },
+  "data_sha256": {
+    "t10k-images-idx3-ubyte.gz": "8d422c7b0a1c1c79245a5bcf07fe86e33eeafee792b84584aec276f5a2dbc4e6",
+    "t10k-labels-idx1-ubyte.gz": "f7ae60f92e00ec6debd23a6088c31dbd2371eca3ffa0defaefb259924204aec6",
+    "train-images-idx3-ubyte.gz": "440fcabf73cc546fa21475e81ea370265605f56be210a4024d2ca8f203523609",
+    "train-labels-idx1-ubyte.gz": "3552534a0a558bbed6aed32b30c495cca23d567ec52cac8be1a0730e8010255c"
+  },
+  "gradient_check_failed": false,
+  "evaluations": {
+    "validation": {
+      "loss": 0.04509486057778267,
+      "metrics": {
+        "accuracy": 0.9869999999999999,
+        "precision_per_class": [
+          0.991735537190081,
+          0.9955357142857127,
+          0.9800332778702147,
+          0.996830427892233,
+          0.9796954314720795,
+          0.9921104536489131,
+          0.9931740614334453,
+          0.9773095623987018,
+          0.975649350649349,
+          0.9878048780487787
+        ],
+        "recall_per_class": [
+          0.9933774834437069,
+          0.9911111111111096,
+          0.9865996649916231,
+          0.97670807453416,
+          0.9863713798977837,
+          0.9901574803149586,
+          0.9881154499151087,
+          0.991776315789472,
+          0.9884868421052615,
+          0.97758620689655
+        ],
+        "f1_per_class": [
+          0.992555831265007,
+          0.9933184855228837,
+          0.9833055091814683,
+          0.9866666666661651,
+          0.9830220713067988,
+          0.9911330049256063,
+          0.9906382978718387,
+          0.9844897959178657,
+          0.982026143790348,
+          0.9826689774691689
+        ],
+        "support": [
+          604,
+          675,
+          597,
+          644,
+          587,
+          508,
+          589,
+          608,
+          608,
+          580
+        ],
+        "macro_precision": 0.9869878694889509,
+        "macro_recall": 0.9870290008999735,
+        "macro_f1": 0.9869824783917152,
+        "weighted_precision": 0.987068705561724,
+        "weighted_recall": 0.9869999999999981,
+        "weighted_f1": 0.9870076000344802,
+        "top3_accuracy": 0.9995
+      },
+      "confusion_matrix": [
+        [
+          600,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          669,
+          3,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          589,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          7,
+          629,
+          0,
+          1,
+          0,
+          2,
+          4,
+          1
+        ],
+        [
+          1,
+          1,
+          0,
+          0,
+          579,
+          0,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          503,
+          0,
+          0,
+          4,
+          0
+        ],
+        [
+          3,
+          1,
+          0,
+          0,
+          2,
+          0,
+          582,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          603,
+          1,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          3,
+          0,
+          2,
+          0,
+          601,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6,
+          2,
+          0,
+          3,
+          2,
+          567
+        ]
+      ],
+      "correct": 5922,
+      "incorrect": 78
+    },
+    "test": {
+      "loss": 0.04089306364181275,
+      "metrics": {
+        "accuracy": 0.9866999999999998,
+        "precision_per_class": [
+          0.9839034205231378,
+          0.9955752212389373,
+          0.9893514036786051,
+          0.9861796643632764,
+          0.9897750511247433,
+          0.9909297052154183,
+          0.9905561385099675,
+          0.9806763285024146,
+          0.9776422764227632,
+          0.9819639278557104
+        ],
+        "recall_per_class": [
+          0.9979591836734684,
+          0.9911894273127745,
+          0.9903100775193789,
+          0.9891089108910881,
+          0.9857433808553961,
+          0.9798206278026894,
+          0.9853862212943622,
+          0.987354085603112,
+          0.9876796714579045,
+          0.9712586719524272
+        ],
+        "f1_per_class": [
+          0.9908814589660644,
+          0.9933774834432078,
+          0.9898305084740754,
+          0.9876421156692963,
+          0.9877551020403152,
+          0.9853438556928471,
+          0.987964416535344,
+          0.9840038778472936,
+          0.982635342185403,
+          0.9765819631285473
+        ],
+        "support": [
+          980,
+          1135,
+          1032,
+          1010,
+          982,
+          892,
+          958,
+          1028,
+          974,
+          1009
+        ],
+        "macro_precision": 0.9866553137434975,
+        "macro_recall": 0.9865810258362601,
+        "macro_f1": 0.9866016123982394,
+        "weighted_precision": 0.9867236961913962,
+        "weighted_recall": 0.9866999999999988,
+        "weighted_f1": 0.986695704610079,
+        "top3_accuracy": 0.9999
+      },
+      "confusion_matrix": [
+        [
+          978,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          2,
+          1125,
+          1,
+          2,
+          1,
+          0,
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          1022,
+          0,
+          0,
+          0,
+          0,
+          7,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          999,
+          0,
+          2,
+          0,
+          2,
+          1,
+          4
+        ],
+        [
+          2,
+          0,
+          1,
+          0,
+          968,
+          0,
+          2,
+          3,
+          1,
+          5
+        ],
+        [
+          2,
+          0,
+          0,
+          6,
+          0,
+          874,
+          4,
+          1,
+          3,
+          2
+        ],
+        [
+          8,
+          1,
+          1,
+          0,
+          1,
+          2,
+          944,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          2,
+          2,
+          1,
+          1,
+          0,
+          0,
+          1015,
+          1,
+          6
+        ],
+        [
+          1,
+          0,
+          4,
+          3,
+          1,
+          1,
+          1,
+          0,
+          962,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          6,
+          3,
+          0,
+          4,
+          14,
+          980
+        ]
+      ],
+      "correct": 9867,
+      "incorrect": 133
+    }
+  },
+  "verification_elapsed_seconds": 5.475895600000513,
+  "notes": [
+    "Evaluation of existing checkpoint; no retraining performed.",
+    "Training curve image exists but raw epoch history is not stored in repository.",
+    "Gradient checking covers the small numerical network, not every possible layer configuration.",
+    "Verification elapsed time is not training time or an inference benchmark."
+  ]
+}

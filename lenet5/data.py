@@ -21,7 +21,7 @@ class ImagePreprocessor:
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:
-        """Chuẩn hóa Z-score đưa dữ liệu về phân phối chuẩn N(0, 1)."""
+        """Dùng mean/std của train; không giả định đầu ra có phân phối Gaussian."""
         if self.mean is None or self.std is None:
             raise RuntimeError("Phải gọi hàm fit(X_train) trước khi gọi transform()!")
         return (X - self.mean) / (self.std + self.eps)
@@ -58,6 +58,7 @@ class ImagePreprocessor:
         """
         Tăng cường dữ liệu (Data Augmentation) bằng thuần NumPy:
         Dịch chuyển ngẫu nhiên bức ảnh theo chiều ngang/dọc tối đa `max_shift` pixel.
+        Sử dụng mode='edge' để giữ nguyên giá trị nền đen sau khi đã chuẩn hóa Z-score.
         """
         if max_shift <= 0:
             return X_batch
@@ -65,7 +66,7 @@ class ImagePreprocessor:
         padded = np.pad(
             X_batch,
             ((0, 0), (0, 0), (max_shift, max_shift), (max_shift, max_shift)),
-            mode='constant'
+            mode='edge'
         )
         augmented = np.empty_like(X_batch)
         shifts_y = np.random.randint(0, 2 * max_shift + 1, size=N)

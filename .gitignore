@@ -20,3 +20,13 @@ __pycache__/
 *.pdb
 *.ilk
 *.exe
+
+# Môi trường, cache kiểm thử và các lần chạy mới
+.venv/
+.pytest_cache/
+runs/
+node_modules/
+
+# File slide nguồn nặng và tài liệu tham khảo (giữ local, không đẩy GitHub)
+slide/*.pptx
+documents/
