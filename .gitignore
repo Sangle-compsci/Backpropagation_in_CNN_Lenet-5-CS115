@@ -27,6 +27,5 @@ __pycache__/
 runs/
 node_modules/
 
-# File slide nguồn nặng và tài liệu tham khảo (giữ local, không đẩy GitHub)
-slide/*.pptx
+# Tài liệu tham khảo (giữ local, không đẩy GitHub)
 documents/
